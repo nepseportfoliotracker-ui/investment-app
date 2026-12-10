@@ -19,6 +19,7 @@ class ListsTab extends StatefulWidget {
 
 class _ListsTabState extends State<ListsTab> {
   late Future<Watchlists> _future = widget.api.watchlists();
+  late Future<BlockedStocks> _blocked = widget.api.blocked();
 
   @override
   void initState() {
@@ -32,7 +33,10 @@ class _ListsTabState extends State<ListsTab> {
     super.dispose();
   }
 
-  void _reload() => setState(() => _future = widget.api.watchlists());
+  void _reload() => setState(() {
+    _future = widget.api.watchlists();
+    _blocked = widget.api.blocked();
+  });
 
   Future<void> _change(Future<Watchlists> Function() call) async {
     try {
@@ -98,10 +102,85 @@ class _ListsTabState extends State<ListsTab> {
                   () => widget.api.removeFromWatchlist('priority', s),
                 ),
               ),
+              FutureBuilder<BlockedStocks>(
+                future: _blocked,
+                builder: (context, snap) {
+                  if (snap.connectionState != ConnectionState.done) {
+                    return const SizedBox.shrink();
+                  }
+                  if (snap.hasError) {
+                    return Text(
+                      'Blocked stocks unavailable.',
+                      style: T.sans(color: T.muted),
+                    );
+                  }
+                  return _BlockedSection(data: snap.data!);
+                },
+              ),
             ],
           );
         },
       ),
+    );
+  }
+}
+
+class _BlockedSection extends StatelessWidget {
+  const _BlockedSection({required this.data});
+
+  final BlockedStocks data;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = data.lockin.length + data.sentiment.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionLabel('Blocked from buying ($total)'),
+        Text(
+          'Signal and Priority buys skip these. Buy-first stocks are not blocked.',
+          style: T.sans(size: 12, color: T.faint, height: 16 / 12),
+        ),
+        if (total == 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text('None.', style: T.sans(color: T.muted)),
+          ),
+        _blockedGroup('Promoter lock-in', data.lockin),
+        _blockedGroup('Negative sentiment (last 7 months)', data.sentiment),
+      ],
+    );
+  }
+
+  Widget _blockedGroup(String title, List<BlockedStock> rows) {
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 12, bottom: 4),
+          child: Text(title, style: T.sans(size: 13, color: T.muted)),
+        ),
+        for (final r in rows)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 96,
+                  child: Text(r.symbol, style: T.mono(size: T.fsSm)),
+                ),
+                Expanded(
+                  child: Text(
+                    r.detail,
+                    style: T.sans(size: 12, color: T.faint, height: 16 / 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

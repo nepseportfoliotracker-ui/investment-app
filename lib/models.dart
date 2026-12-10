@@ -268,3 +268,37 @@ class Watchlists {
     buyFirst: [for (final s in (j['buy_first'] as List? ?? [])) '$s'],
   );
 }
+
+/// A stock the bot will not buy today, and why.
+class BlockedStock {
+  BlockedStock({required this.symbol, required this.detail});
+
+  final String symbol;
+  final String detail;
+}
+
+/// Stocks the bot skips for Signal and Priority buys.
+class BlockedStocks {
+  BlockedStocks({required this.lockin, required this.sentiment});
+
+  final List<BlockedStock> lockin;
+  final List<BlockedStock> sentiment;
+
+  factory BlockedStocks.fromJson(Map<String, dynamic> j) => BlockedStocks(
+    lockin: [
+      for (final r in (j['lockin'] as List? ?? []).cast<Map<String, dynamic>>())
+        BlockedStock(
+          symbol: '${r['symbol']}',
+          detail: 'Lock-in ends ${r['lock_end']}, blocked until ${r['until']}',
+        ),
+    ],
+    sentiment: [
+      for (final r
+          in (j['sentiment'] as List? ?? []).cast<Map<String, dynamic>>())
+        BlockedStock(
+          symbol: '${r['symbol']}',
+          detail: 'Score ${r['score']} from ${r['articles']} article(s)',
+        ),
+    ],
+  );
+}

@@ -202,6 +202,10 @@ class HubApi {
             as Map<String, dynamic>,
       );
 
+  /// Stocks the bot will not buy today (lock-in window or negative sentiment).
+  Future<BlockedStocks> blocked() async =>
+      BlockedStocks.fromJson(await _get('/api/blocked') as Map<String, dynamic>);
+
   Future<Watchlists> removeFromWatchlist(String list, String symbol) async =>
       Watchlists.fromJson(
         await _delete(
