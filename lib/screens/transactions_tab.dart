@@ -84,7 +84,7 @@ class _TransactionsTabState extends State<TransactionsTab> {
                     style: T.sans(color: T.muted),
                   ),
                 ),
-              for (final t in rows) _TradeRow(t),
+              for (final t in rows) TradeRow(t),
             ],
           );
         },
@@ -93,8 +93,8 @@ class _TransactionsTabState extends State<TransactionsTab> {
   }
 }
 
-class _TradeRow extends StatelessWidget {
-  const _TradeRow(this.t);
+class TradeRow extends StatelessWidget {
+  const TradeRow(this.t, {super.key});
 
   final TradeEvent t;
 

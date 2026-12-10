@@ -7,6 +7,7 @@ import '../models.dart';
 import '../theme.dart';
 import '../ui.dart';
 import 'actions.dart';
+import 'trade_calendar.dart';
 
 class PortfolioTab extends StatefulWidget {
   const PortfolioTab({
@@ -32,6 +33,7 @@ class PortfolioTab extends StatefulWidget {
 
 class _PortfolioTabState extends State<PortfolioTab> {
   late Future<Portfolio> _future = widget.api.portfolio();
+  late Future<List<TradeEvent>> _trades = widget.api.transactions(limit: 500);
   Portfolio? _last;
 
   @override
@@ -46,7 +48,10 @@ class _PortfolioTabState extends State<PortfolioTab> {
     super.dispose();
   }
 
-  void _reload() => setState(() => _future = widget.api.portfolio());
+  void _reload() => setState(() {
+    _future = widget.api.portfolio();
+    _trades = widget.api.transactions(limit: 500);
+  });
 
   Future<void> _pull() async {
     _reload();
@@ -274,6 +279,32 @@ class _PortfolioTabState extends State<PortfolioTab> {
                 ],
             ],
           ),
+        const SectionLabel('Trade calendar'),
+        FutureBuilder<List<TradeEvent>>(
+          future: _trades,
+          builder: (context, snap) {
+            if (snap.connectionState != ConnectionState.done) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              );
+            }
+            if (snap.hasError) {
+              return Text(
+                'Could not load trades: ${snap.error}',
+                style: T.sans(size: 12, color: T.down),
+              );
+            }
+            return TradeCalendar(trades: snap.data!);
+          },
+        ),
+        const SizedBox(height: 72),
       ],
     );
   }
