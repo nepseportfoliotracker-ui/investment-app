@@ -231,6 +231,31 @@ class _PortfolioTabState extends State<PortfolioTab> {
             action: 'Move',
             onAction: _transfer,
           ),
+        const SectionLabel('Trade calendar'),
+        FutureBuilder<List<TradeEvent>>(
+          future: _trades,
+          builder: (context, snap) {
+            if (snap.connectionState != ConnectionState.done) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              );
+            }
+            if (snap.hasError) {
+              return Text(
+                'Could not load trades: ${snap.error}',
+                style: T.sans(size: 12, color: T.down),
+              );
+            }
+            return TradeCalendar(trades: snap.data!);
+          },
+        ),
         SectionLabel(
           'Holdings',
           trailing: Text(
@@ -279,31 +304,6 @@ class _PortfolioTabState extends State<PortfolioTab> {
                 ],
             ],
           ),
-        const SectionLabel('Trade calendar'),
-        FutureBuilder<List<TradeEvent>>(
-          future: _trades,
-          builder: (context, snap) {
-            if (snap.connectionState != ConnectionState.done) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
-                child: Center(
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
-              );
-            }
-            if (snap.hasError) {
-              return Text(
-                'Could not load trades: ${snap.error}',
-                style: T.sans(size: 12, color: T.down),
-              );
-            }
-            return TradeCalendar(trades: snap.data!);
-          },
-        ),
         const SizedBox(height: 72),
       ],
     );
