@@ -143,4 +143,15 @@ void main() {
     expect(statusLabel('error'), 'error');
     expect(statusLabel('other'), 'other');
   });
+
+  test('unitsError', () {
+    const msg = 'Units must be a whole number above 0';
+    expect(unitsError('10'), isNull);
+    expect(unitsError(' 100000 '), isNull);
+    expect(unitsError('100001'), msg);
+    expect(unitsError('0'), msg);
+    expect(unitsError('-5'), msg);
+    expect(unitsError('1.5'), msg);
+    expect(unitsError(''), msg);
+  });
 }

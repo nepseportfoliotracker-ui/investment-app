@@ -41,6 +41,15 @@ String _clock(String iso) {
   return t.length >= 5 ? t.substring(0, 5) : t;
 }
 
+/// Null when [text] is a usable unit count.
+String? unitsError(String text) {
+  final n = int.tryParse(text.trim());
+  if (n == null || n <= 0 || n > 100000) {
+    return 'Units must be a whole number above 0';
+  }
+  return null;
+}
+
 void _snack(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
@@ -302,6 +311,7 @@ class _ApplySheetState extends State<_ApplySheet> {
   final _units = TextEditingController(text: '10');
   late final Set<String> _picked = {...applyableLabels(widget.issue)};
   bool _saving = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -316,11 +326,12 @@ class _ApplySheetState extends State<_ApplySheet> {
     final n = _picked.length;
     int? kitta;
     if (!issue.isRight) {
-      kitta = int.tryParse(_units.text.trim());
-      if (kitta == null || kitta <= 0) {
-        _snack(context, 'Units must be a whole number above 0');
+      final err = unitsError(_units.text);
+      if (err != null) {
+        setState(() => _error = err);
         return;
       }
+      kitta = int.parse(_units.text.trim());
     }
     final ok = await showDialog<bool>(
       context: context,
@@ -341,7 +352,10 @@ class _ApplySheetState extends State<_ApplySheet> {
       ),
     );
     if (ok != true || !mounted) return;
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
     try {
@@ -360,8 +374,12 @@ class _ApplySheetState extends State<_ApplySheet> {
         const SnackBar(content: Text('Application queued.')),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
-      if (mounted) setState(() => _saving = false);
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = '$e';
+        });
+      }
     }
   }
 
@@ -402,6 +420,7 @@ class _ApplySheetState extends State<_ApplySheet> {
                   keyboardType: TextInputType.number,
                   style: T.mono(size: T.fsSm, color: T.textStrong),
                   decoration: const InputDecoration(labelText: 'Units'),
+                  onChanged: (_) => setState(() => _error = null),
                 ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
@@ -411,6 +430,7 @@ class _ApplySheetState extends State<_ApplySheet> {
                 onChanged: _saving
                     ? null
                     : (v) => setState(() {
+                        _error = null;
                         _picked
                           ..clear()
                           ..addAll(v == true ? _all : const <String>[]);
@@ -431,10 +451,19 @@ class _ApplySheetState extends State<_ApplySheet> {
                   onChanged: (!a.eligible || _saving)
                       ? null
                       : (v) => setState(() {
+                          _error = null;
                           v == true
                               ? _picked.add(a.label)
                               : _picked.remove(a.label);
                         }),
+                ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    _error!,
+                    style: T.sans(color: T.down, height: 20 / 13),
+                  ),
                 ),
               const SizedBox(height: 12),
               FilledButton(
