@@ -191,6 +191,39 @@ class HubApi {
     await _post('/api/orders/$id/cancel');
   }
 
+  Future<IpoSnapshot> ipoIssues() async =>
+      IpoSnapshot.fromJson(await _get('/api/ipo/issues') as Map<String, dynamic>);
+
+  /// Ask the bot to re-check open issues; it answers within a minute or so.
+  Future<void> ipoRefresh() async {
+    await _post('/api/ipo/refresh');
+  }
+
+  /// Queue an application; the hub's refusal text surfaces as a [HubException].
+  Future<IpoApplication> applyIpo({
+    required int companyShareId,
+    required List<String> accounts,
+    int? kitta,
+  }) async => IpoApplication.fromJson(
+    await _post('/api/ipo/applications', {
+          'company_share_id': companyShareId,
+          'accounts': accounts,
+          'kitta': kitta,
+        })
+        as Map<String, dynamic>,
+  );
+
+  Future<List<IpoApplication>> ipoApplications({int limit = 50}) async {
+    final rows = await _get('/api/ipo/applications?limit=$limit') as List;
+    return rows
+        .map((e) => IpoApplication.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<void> cancelIpoApplication(int id) async {
+    await _post('/api/ipo/applications/$id/cancel');
+  }
+
   /// Priority and Buy-first lists the bot reads at 11:10.
   Future<Watchlists> watchlists() async =>
       Watchlists.fromJson(await _get('/api/watchlists') as Map<String, dynamic>);

@@ -302,3 +302,167 @@ class BlockedStocks {
     ],
   );
 }
+
+String? _strOrNull(dynamic v) => (v == null || '$v'.isEmpty) ? null : '$v';
+
+/// One account's standing on one issue.
+class IpoAccountStatus {
+  IpoAccountStatus({
+    required this.label,
+    required this.status,
+    required this.detail,
+    this.rightQty,
+  });
+
+  final String label;
+
+  /// eligible, not_eligible, applied, in_process, error, other
+  final String status;
+  final String detail;
+  final int? rightQty;
+
+  bool get eligible => status == 'eligible';
+
+  factory IpoAccountStatus.fromJson(Map<String, dynamic> j) => IpoAccountStatus(
+    label: '${j['label']}',
+    status: '${j['status']}',
+    detail: '${j['detail'] ?? ''}',
+    rightQty: j['right_qty'] == null ? null : _int(j['right_qty']),
+  );
+}
+
+class IpoIssue {
+  IpoIssue({
+    required this.companyShareId,
+    required this.scrip,
+    required this.company,
+    required this.shareType,
+    required this.shareGroup,
+    required this.isRight,
+    required this.closeDate,
+    required this.accounts,
+    this.reservation,
+    this.closeAt,
+  });
+
+  final int companyShareId;
+  final String scrip;
+  final String company;
+  final String shareType;
+  final String shareGroup;
+  final String? reservation;
+  final bool isRight;
+  final String closeDate;
+  final String? closeAt;
+  final List<IpoAccountStatus> accounts;
+
+  factory IpoIssue.fromJson(Map<String, dynamic> j) => IpoIssue(
+    companyShareId: _int(j['company_share_id']),
+    scrip: '${j['scrip']}',
+    company: '${j['company'] ?? ''}',
+    shareType: '${j['share_type'] ?? ''}',
+    shareGroup: '${j['share_group'] ?? ''}',
+    reservation: _strOrNull(j['reservation']),
+    isRight: j['is_right'] == true,
+    closeDate: '${j['close_date'] ?? ''}',
+    closeAt: _strOrNull(j['close_at']),
+    accounts: ((j['accounts'] ?? []) as List)
+        .map((e) => IpoAccountStatus.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
+}
+
+class IpoSnapshot {
+  IpoSnapshot({
+    required this.issues,
+    required this.accounts,
+    required this.errors,
+    this.checkedAt,
+    this.receivedAt,
+  });
+
+  final List<IpoIssue> issues;
+  final List<String> accounts;
+
+  /// Accounts whose check failed: label -> reason.
+  final Map<String, String> errors;
+  final String? checkedAt;
+  final String? receivedAt;
+
+  factory IpoSnapshot.fromJson(Map<String, dynamic> j) => IpoSnapshot(
+    issues: ((j['issues'] ?? []) as List)
+        .map((e) => IpoIssue.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    accounts: ((j['accounts'] ?? []) as List).map((e) => '$e').toList(),
+    errors: {
+      for (final e in ((j['errors'] ?? {}) as Map).entries)
+        '${e.key}': '${e.value}',
+    },
+    checkedAt: _strOrNull(j['checked_at']),
+    receivedAt: _strOrNull(j['received_at']),
+  );
+}
+
+class IpoResult {
+  IpoResult({required this.label, required this.status, required this.detail});
+
+  final String label;
+
+  /// applied, skipped, failed
+  final String status;
+  final String detail;
+
+  factory IpoResult.fromJson(Map<String, dynamic> j) => IpoResult(
+    label: '${j['label']}',
+    status: '${j['status']}',
+    detail: '${j['detail'] ?? ''}',
+  );
+}
+
+class IpoApplication {
+  IpoApplication({
+    required this.id,
+    required this.createdAt,
+    required this.companyShareId,
+    required this.scrip,
+    required this.isRight,
+    required this.accounts,
+    required this.status,
+    required this.results,
+    this.kitta,
+    this.closeAt,
+    this.finishedAt,
+  });
+
+  final int id;
+  final String createdAt;
+  final int companyShareId;
+  final String scrip;
+  final bool isRight;
+  final List<String> accounts;
+  final int? kitta;
+  final String? closeAt;
+
+  /// queued, claimed, done, unknown, expired, cancelled
+  final String status;
+  final String? finishedAt;
+  final List<IpoResult> results;
+
+  bool get canCancel => status == 'queued';
+
+  factory IpoApplication.fromJson(Map<String, dynamic> j) => IpoApplication(
+    id: _int(j['id']),
+    createdAt: '${j['created_at'] ?? ''}',
+    companyShareId: _int(j['company_share_id']),
+    scrip: '${j['scrip']}',
+    isRight: j['is_right'] == true,
+    accounts: ((j['accounts'] ?? []) as List).map((e) => '$e').toList(),
+    kitta: j['kitta'] == null ? null : _int(j['kitta']),
+    closeAt: _strOrNull(j['close_at']),
+    status: '${j['status']}',
+    finishedAt: _strOrNull(j['finished_at']),
+    results: ((j['results'] ?? []) as List)
+        .map((e) => IpoResult.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
+}

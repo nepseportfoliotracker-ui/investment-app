@@ -7,6 +7,7 @@ import '../models.dart';
 import '../theme.dart';
 import '../ui.dart';
 import 'actions.dart';
+import 'ipo_view.dart';
 
 /// Place real TMS orders (run by the bot 12:10-14:55) and follow them.
 class OrdersTab extends StatefulWidget {
@@ -29,6 +30,7 @@ typedef _Data = ({List<AppOrder> orders, Map<String, int> held});
 
 class _OrdersTabState extends State<OrdersTab> {
   late Future<_Data> _future = _load();
+  bool _ipo = false;
 
   @override
   void initState() {
@@ -74,6 +76,30 @@ class _OrdersTabState extends State<OrdersTab> {
 
   @override
   Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, label: Text('Orders')),
+              ButtonSegment(value: true, label: Text('IPO')),
+            ],
+            selected: {_ipo},
+            showSelectedIcon: false,
+            onSelectionChanged: (v) => setState(() => _ipo = v.first),
+          ),
+        ),
+        Expanded(
+          child: _ipo
+              ? IpoView(api: widget.api, refresh: widget.refresh)
+              : _ordersBody(),
+        ),
+      ],
+    );
+  }
+
+  Widget _ordersBody() {
     return RefreshIndicator(
       onRefresh: () async {
         _reload();
