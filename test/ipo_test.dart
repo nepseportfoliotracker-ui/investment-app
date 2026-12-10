@@ -154,4 +154,13 @@ void main() {
     expect(unitsError('1.5'), msg);
     expect(unitsError(''), msg);
   });
+
+  test('accountRowSubtitle shows right-share units only for rights', () {
+    final base = (snapshotJson['issues'] as List).first as Map<String, dynamic>;
+    final right = IpoIssue.fromJson({...base, 'is_right': true});
+    expect(accountRowSubtitle(right, right.accounts[1]), 'eligible · 25 units');
+    expect(accountRowSubtitle(right, right.accounts[0]), 'eligible');
+    final ipo = IpoIssue.fromJson(base);
+    expect(accountRowSubtitle(ipo, ipo.accounts[1]), 'eligible');
+  });
 }

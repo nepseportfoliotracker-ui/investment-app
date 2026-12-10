@@ -41,6 +41,13 @@ String _clock(String iso) {
   return t.length >= 5 ? t.substring(0, 5) : t;
 }
 
+/// Status line under an account in the apply sheet.
+String accountRowSubtitle(IpoIssue issue, IpoAccountStatus a) => [
+  statusLabel(a.status),
+  if (a.detail.isNotEmpty) a.detail,
+  if (issue.isRight && a.rightQty != null) '${a.rightQty} units',
+].join(' · ');
+
 /// Null when [text] is a usable unit count.
 String? unitsError(String text) {
   final n = int.tryParse(text.trim());
@@ -442,9 +449,7 @@ class _ApplySheetState extends State<_ApplySheet> {
                   controlAffinity: ListTileControlAffinity.leading,
                   title: Text(a.label),
                   subtitle: Text(
-                    a.detail.isEmpty
-                        ? statusLabel(a.status)
-                        : '${statusLabel(a.status)} · ${a.detail}',
+                    accountRowSubtitle(issue, a),
                     style: T.sans(size: 12, color: T.muted),
                   ),
                   value: _picked.contains(a.label),
