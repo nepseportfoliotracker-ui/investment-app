@@ -440,13 +440,13 @@ class _Sheet extends StatelessWidget {
 }
 
 /// When an order sent now will run, in Nepal time (UTC+5:45).
-/// The bot runs app orders 12:10-14:55, Sunday to Thursday.
+/// The bot runs app orders 12:10-14:55, Monday to Friday.
 String orderTiming([DateTime? nowUtc]) {
   final npt = (nowUtc ?? DateTime.now().toUtc()).add(
     const Duration(hours: 5, minutes: 45),
   );
   final tradingDay =
-      npt.weekday != DateTime.friday && npt.weekday != DateTime.saturday;
+      npt.weekday != DateTime.saturday && npt.weekday != DateTime.sunday;
   final minutes = npt.hour * 60 + npt.minute;
   const start = 12 * 60 + 10, end = 14 * 60 + 55;
   if (tradingDay && minutes >= start && minutes < end) {
